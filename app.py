@@ -2,6 +2,7 @@ from datetime import date
 import unicodedata
 
 from flask import Flask, jsonify, request
+from werkzeug.exceptions import HTTPException
 
 import db
 
@@ -55,6 +56,22 @@ def create_app(db_yolu=None):
         app.config["DATABASE"] = db_yolu
     app.json.ensure_ascii = False
     db.init_app(app)
+
+    @app.errorhandler(HTTPException)
+    def handle_http_error(error):
+        messages = {
+            404: "İstenen kaynak bulunamadı.",
+            405: "Bu HTTP yöntemi desteklenmiyor.",
+        }
+        return _error(
+            messages.get(error.code, error.description),
+            error.code,
+        )
+
+    @app.errorhandler(Exception)
+    def handle_unexpected_error(error):
+        app.logger.exception("Beklenmeyen uygulama hatası")
+        return _error("Beklenmeyen bir sunucu hatası oluştu.", 500)
 
     @app.get("/")
     def index():
